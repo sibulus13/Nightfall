@@ -54,6 +54,14 @@ const SWEEP_CANDIDATE_LIMIT = MAX_LIMIT;
  */
 const TERRAIN_ENRICH_LIMIT = 24;
 
+/**
+ * Upper bound on how many candidates a sweep enriches and persists. Bounds the
+ * cold request: Wikipedia enrichment is one call per candidate and the sweep
+ * write is one statement per candidate, so an uncapped dense-metro sweep made
+ * both scale with raw Overpass output.
+ */
+const SWEEP_STORE_LIMIT = 40;
+
 const discoveryCache = new Map<
   string,
   {
@@ -321,8 +329,17 @@ async function runSweep(options: {
     sweepRadiusMeters,
     SWEEP_CANDIDATE_LIMIT,
   );
+  // Trim to the strongest candidates BEFORE anything per-candidate and
+  // expensive runs. A broad-scenic pass over a dense metro returns ~100 raw
+  // POIs; enriching and persisting all of them is what pushed the cold request
+  // past the function timeout. Ranking here is local and free, and the cap
+  // still comfortably exceeds any single request's limit.
+  const strongestCandidates = takeStrongestCandidates(
+    liveSearch.candidates,
+    SWEEP_STORE_LIMIT,
+  );
   const enrichedCandidates = await enrichCandidatesWithReferenceImages(
-    liveSearch.candidates.map(mergeValidatedReferences),
+    strongestCandidates.map(mergeValidatedReferences),
   );
   const { candidates, profileAzimuthDeg } = options.includeTerrain
     ? await enrichStrongestWithTerrain(enrichedCandidates, options.tile.center)
@@ -356,14 +373,7 @@ async function enrichStrongestWithTerrain(
   }
 
   const strongestKeys = new Set(
-    candidates
-      .map((candidate) => ({
-        key: getSpotKey(candidate),
-        score: rankSunsetLocation(candidate).totalScore,
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, TERRAIN_ENRICH_LIMIT)
-      .map((entry) => entry.key),
+    takeStrongestCandidates(candidates, TERRAIN_ENRICH_LIMIT).map(getSpotKey),
   );
   const enriched = await enrichCandidatesWithTerrain(
     candidates.filter((candidate) => strongestKeys.has(getSpotKey(candidate))),
@@ -438,6 +448,25 @@ function logOverpassFailure(passName: DiscoveryPassName, error: unknown): void {
   }
 
   console.warn(`${passName} location discovery skipped.`);
+}
+
+/** Highest keyword-ranked candidates. Local and free — no terrain, no I/O. */
+function takeStrongestCandidates(
+  candidates: SunsetLocationCandidate[],
+  limit: number,
+): SunsetLocationCandidate[] {
+  if (candidates.length <= limit) {
+    return candidates;
+  }
+
+  return candidates
+    .map((candidate) => ({
+      candidate,
+      score: rankSunsetLocation(candidate).totalScore,
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((entry) => entry.candidate);
 }
 
 function getDiscoveryCacheKey(

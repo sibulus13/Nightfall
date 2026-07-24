@@ -6,6 +6,14 @@ const DEFAULT_RADIUS_METERS = 12_000;
 const DEFAULT_LIMIT = 12;
 const MAX_REQUESTS_PER_MINUTE = 20;
 
+/**
+ * A cold tile fans out to Overpass, Places, Wikipedia and (optionally)
+ * Open-Meteo before it can answer. Set the ceiling explicitly rather than
+ * inheriting the platform default so the budget is a decision, not an accident.
+ * Every covered tile answers from Postgres well inside this.
+ */
+export const maxDuration = 60;
+
 export async function GET(request: NextRequest) {
   // Guard the paid Google Places call behind a per-IP limit (legit clients
   // debounce + cache, so a few/min is plenty). See lib/rateLimit for the
