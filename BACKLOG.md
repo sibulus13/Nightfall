@@ -133,3 +133,29 @@ _Items above logged 2026-07-20 at session close (post-panel-consolidation)._
   volume grows past a few hundred thousand rows.
 
 _Items above logged 2026-07-24 (spot persistence + progressive disclosure)._
+
+## Production credentials still missing (2026-07-24)
+
+Neon is now provisioned (`nightfall-spots`, Free plan) and `DATABASE_URL` is
+live in all environments. Still absent from Vercel:
+
+- **`GOOGLE_PLACES_API_KEY`** — was local-only and was lost when `vercel env pull`
+  rewrote `.env.local` during the Neon install. It is NOT the same string as
+  `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (verified: that key is HTTP-referrer
+  restricted and returns `API_KEY_HTTP_REFERRER_BLOCKED` server-side). Needs a
+  new unrestricted server key from Google Cloud Console, then
+  `vercel env add GOOGLE_PLACES_API_KEY production`. Popularity ranking is off
+  until then. The daily budget guard is already in place for when it returns.
+- **`GEMINI_API_KEY`** — Miko chat + city-guide AI degrade to keyword routing.
+- **`MONGODB_URI`** — `/api/api-waitlist` is broken and `instrumentation.js`
+  throws on every cold start. Either set it or remove the Mongo instrumentation.
+- **`OPENWEATHER_API_KEY`** — also lost, but unreferenced in `src/`; likely dead
+  config that can simply be dropped.
+
+## Overpass timeout headroom (2026-07-24)
+
+Dense metros sit near the limit: the Vancouver high-confidence pass measured
+6.9s against `OSM_TIMEOUT_SECONDS=8` / `CLIENT_TIMEOUT_MS=9000`, and from `iad1`
+it crosses — Vancouver serves validated seeds only. Now largely masked by the
+spot store (a tile only needs one successful sweep), but worth either raising
+the timeouts or splitting the query per feature class.
