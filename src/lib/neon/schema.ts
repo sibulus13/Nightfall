@@ -77,6 +77,19 @@ async function createNeonAppSchema(): Promise<void> {
     )
   `;
 
+  // Daily spend guard for the paid external APIs. Kept in Postgres because
+  // serverless instances are per-region and short-lived, so a process-memory
+  // counter would reset constantly and enforce nothing.
+  await sql`
+    create table if not exists api_budget_counters (
+      api text not null,
+      usage_date date not null,
+      call_count integer not null default 0,
+      updated_at timestamptz not null default now(),
+      primary key (api, usage_date)
+    )
+  `;
+
   await sql`
     create index if not exists sunset_spots_lat_lon_idx
     on sunset_spots(latitude, longitude)

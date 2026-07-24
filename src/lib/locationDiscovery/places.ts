@@ -1,3 +1,7 @@
+import {
+  claimDailyApiBudget,
+  getGooglePlacesDailyLimit,
+} from "~/lib/apiBudget";
 import type {
   CandidateKind,
   DiscoveryRegion,
@@ -41,6 +45,17 @@ export async function fetchGooglePlacesCandidates(
 ): Promise<SunsetLocationCandidate[]> {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
   if (!apiKey) {
+    return [];
+  }
+
+  // Places is the only external source here that can bill without a hard stop,
+  // so it is capped per day. Over budget degrades to OSM-only discovery —
+  // identical to running without a key.
+  const withinBudget = await claimDailyApiBudget(
+    "google-places",
+    getGooglePlacesDailyLimit(),
+  );
+  if (!withinBudget) {
     return [];
   }
 
