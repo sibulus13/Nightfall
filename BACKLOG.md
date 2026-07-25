@@ -176,3 +176,44 @@ Fix needs a lat/lon → IANA timezone lookup (`tz-lookup` or similar, ~50 kB) fe
 into the formatter's `timeZone` option; `formatPhaseWindow` already accepts a
 locale and would take a `timeZone` the same way. Do it for the whole app at
 once, not just the timeline, so the two displays cannot disagree.
+
+## Consolidate location state behind one accessor (2026-07-24)
+
+The `{0,0}` sentinel bug (fixed in `a1ff9d5`) was a symptom. "Current location"
+currently has **four** persisted representations written by three modules:
+
+| Key | Written by | Read by |
+| --- | --- | --- |
+| `sunset-app-last-location` | `mapSlice` reducer | `mapSlice` hydrate |
+| `sunset-app-last-location-name` | `mapSlice` reducer | `mapSlice` hydrate |
+| `lat` / `lon` (bare keys) | `usePrediction` | `page.tsx` fallback, `hasPersistedLocation` |
+| `nightfalls-last-location` (cookie) | `locationPersistence` | `middleware.ts`, `page.tsx` |
+
+Plus in-memory copies: `page.tsx` holds its own `currentLocation` useState
+(20 refs) alongside the Redux `map.currentLocation`.
+
+**Proposal — one owner, not one blob.** Add `useCurrentLocation()` as the sole
+accessor, backed by `mapSlice` (already the source of truth) with all
+persistence and validation inside the reducer:
+
+```ts
+type CurrentLocation = { lat: number; lng: number; name: string | null };
+useCurrentLocation(): {
+  location: CurrentLocation | null;  // null is the ONLY "unset" — no sentinels
+  setLocation(next: { lat: number; lng: number; name?: string }): void;
+  clearLocation(): void;
+}
+```
+
+Then: delete the bare `lat`/`lon` keys (migrate `usePrediction` and
+`hasPersistedLocation` to the hook), and drop `page.tsx`'s local
+`currentLocation` useState so there is one in-memory copy.
+
+**Do NOT collapse `sunsetMap`'s `center` and `queryCenter`.** Those look like
+duplication (54 refs) but are genuinely different concepts — map viewport vs.
+the anchor recommendations were fetched for. They must diverge; that is what
+lets you pan without refetching. Name them better rather than merging them.
+
+Sequencing matters: the sentinel fix had to land first. Hookifying on top of a
+type that can represent "nowhere" two different ways would have centralised the
+bug behind a nicer API instead of removing it.
