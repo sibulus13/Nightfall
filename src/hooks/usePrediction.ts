@@ -1,7 +1,26 @@
 import { useDispatch } from "react-redux";
-import { saveBrowserLocationPreference } from "~/lib/browser/locationPersistence";
+import {
+  isValidLocation,
+  saveBrowserLocationPreference,
+} from "~/lib/browser/locationPersistence";
 import { getSunsetPrediction } from "~/lib/sunset/sunset";
 import type { Prediction } from "~/lib/sunset/type";
+
+/**
+ * Persists the last predicted location for the next visit. Guarded, because
+ * callers pass the {0,0} "no location yet" sentinel through here on a bad
+ * hydration — storing it makes the next load restore a non-place, which shows a
+ * location name next to an empty map.
+ */
+function persistLastPredictedLocation(lat: number, lon: number): void {
+  if (!isValidLocation({ lat, lng: lon })) {
+    return;
+  }
+
+  localStorage.setItem("lat", lat.toString());
+  localStorage.setItem("lon", lon.toString());
+  saveBrowserLocationPreference({ lat, lng: lon });
+}
 
 interface PredictionProps {
     lat: number;
@@ -101,9 +120,7 @@ export default function usePrediction() {
         if (isCacheValid(cacheKey)) {
             const cachedData = predictionCache[cacheKey]?.data;
             if (cachedData) {
-                localStorage.setItem("lat", lat.toString());
-                localStorage.setItem("lon", lon.toString());
-                saveBrowserLocationPreference({ lat, lng: lon });
+                persistLastPredictedLocation(lat, lon);
                 dispatch({
                     type: "prediction/setPrediction",
                     payload: cachedData,
@@ -116,9 +133,7 @@ export default function usePrediction() {
         }
 
         // Fetch new data if not cached
-        localStorage.setItem("lat", lat.toString());
-        localStorage.setItem("lon", lon.toString());
-        saveBrowserLocationPreference({ lat, lng: lon });
+        persistLastPredictedLocation(lat, lon);
         const predictions = await getSunsetPrediction(lat, lon);
 
         // Cache the results

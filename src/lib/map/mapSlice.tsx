@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import {
   clearBrowserLocationPreference,
+  isValidLocation,
   saveBrowserLocationPreference,
 } from "~/lib/browser/locationPersistence";
 import { type Prediction, type ScoreStats } from "../sunset/type";
@@ -388,6 +389,17 @@ export const mapSlice = createSlice({
     ) => {
       const { lat, lng, name } = action.payload;
       const coordinates = { lat, lng };
+
+      // Reject non-locations at the persistence boundary. Callers hold "no
+      // location yet" as {0,0}, and without this guard that sentinel gets
+      // stored as if it were a real place — then rehydrates as a truthy object
+      // that passes `if (location)` checks, populating the search bar while the
+      // map correctly refuses to render it. The cookie writer already validated;
+      // localStorage did not, which is how the two drifted apart.
+      if (!isValidLocation(coordinates)) {
+        return;
+      }
+
       state.currentLocation = coordinates;
 
       // Save to localStorage
@@ -449,9 +461,25 @@ export const mapSlice = createSlice({
           LOCATION_NAME_STORAGE_KEY,
         ) as string | null;
 
+        // Storage written before the guard above could hold {0,0}. Drop it on
+        // read and clear the key, so an already-corrupted browser self-heals on
+        // the next load instead of needing the cache cleared by hand.
+        const isUsableLocation =
+          savedLocation !== null && isValidLocation(savedLocation);
+
+        if (savedLocation !== null && !isUsableLocation) {
+          try {
+            localStorage.removeItem("sunset-app-last-location");
+          } catch {
+            // Storage unavailable — the in-memory rejection below still holds.
+          }
+        }
+
         state.markers = savedMarkers;
-        state.currentLocation = savedLocation;
-        state.currentLocationName = savedLocationName;
+        state.currentLocation = isUsableLocation ? savedLocation : null;
+        // The name is only meaningful next to real coordinates; keeping it
+        // alone is what made the search bar disagree with the map.
+        state.currentLocationName = isUsableLocation ? savedLocationName : null;
         state.predictions = savedPredictions;
       }
     },

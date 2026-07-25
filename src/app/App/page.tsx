@@ -21,6 +21,7 @@ import { useDispatch } from "react-redux";
 import { areCoordinatesEqual } from "~/lib/utils";
 import CacheDebugger from "~/components/CacheDebugger";
 import {
+  isValidLocation,
   readBrowserLocationPreference,
   saveBrowserLocationPreference,
 } from "~/lib/browser/locationPersistence";
@@ -319,8 +320,10 @@ export default function AppPage() {
         return;
       }
 
-      // First check if there's a location in the map slice (from main page)
-      if (mapLocation) {
+      // First check if there's a location in the map slice (from main page).
+      // Must validate, not just null-check: {0,0} is a truthy object, and
+      // accepting it sets the search bar while the map guard below rejects it.
+      if (mapLocation && isValidLocation(mapLocation)) {
         setCurrentLocation(mapLocation);
         // Always fetch predictions for the new location
         predict({ lat: mapLocation.lat, lon: mapLocation.lng }).catch(
@@ -340,9 +343,8 @@ export default function AppPage() {
         // Fall back to localStorage
         const lat = Number(localStorage.getItem("lat"));
         const lon = Number(localStorage.getItem("lon"));
-        if (lat && lon) {
-          const savedLocation = { lat, lng: lon };
-
+        const savedLocation = { lat, lng: lon };
+        if (isValidLocation(savedLocation)) {
           setCurrentLocation(savedLocation);
           dispatch(setMapCurrentLocation(savedLocation));
           saveBrowserLocationPreference(savedLocation);
