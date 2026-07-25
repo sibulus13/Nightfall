@@ -159,3 +159,20 @@ Dense metros sit near the limit: the Vancouver high-confidence pass measured
 it crosses — Vancouver serves validated seeds only. Now largely masked by the
 spot store (a tile only needs one successful sweep), but worth either raising
 the timeouts or splitting the query per feature class.
+
+## Phase times render in the viewer's timezone, not the location's (2026-07-24)
+
+`PhaseTimeline` now shows absolute clock windows per sunset phase. They are
+formatted with `Intl.DateTimeFormat` in the **browser's** timezone, matching the
+app's existing convention (`lib/time/helper.ts` `formatTime`, and the spot
+popup's golden-hour display).
+
+That is wrong for a remote search: browsing Sydney from Vancouver shows Sydney's
+sunset rendered in Pacific time. The bug predates this change — it applies to
+the golden-hour times already shown on each spot — but surfacing five ranges on
+the filter card makes it much more visible.
+
+Fix needs a lat/lon → IANA timezone lookup (`tz-lookup` or similar, ~50 kB) fed
+into the formatter's `timeZone` option; `formatPhaseWindow` already accepts a
+locale and would take a `timeZone` the same way. Do it for the whole app at
+once, not just the timeline, so the two displays cannot disagree.
