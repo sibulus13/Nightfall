@@ -2,6 +2,7 @@ import { type CSSProperties } from "react";
 import { Sun, Sunset, Sparkles, CloudSun, Moon } from "lucide-react";
 import type { SunsetSpot } from "~/types/sunsetSpot";
 import { PHASE_COLORS } from "~/lib/sunset/phaseColors";
+import { formatPhaseWindow, type PhaseWindows } from "~/lib/sunset/phaseWindows";
 
 export type Phase = SunsetSpot["bestPhase"];
 
@@ -68,9 +69,16 @@ const PHASE_GRADIENT = `linear-gradient(90deg, ${PHASES.map(
 export function PhaseTimeline({
   selectedPhase,
   onSelectPhase,
+  phaseWindows,
 }: {
   selectedPhase: Phase | null;
   onSelectPhase: (phase: Phase) => void;
+  /**
+   * Tonight's actual clock window per phase for the searched location. Null
+   * where the day has no ordinary sunset (polar day/night) or before a
+   * location is known — the relative descriptions still stand on their own.
+   */
+  phaseWindows: PhaseWindows | null;
 }) {
   return (
     <div>
@@ -84,13 +92,19 @@ export function PhaseTimeline({
           const Icon = phase.icon;
           const color = PHASE_COLORS[phase.key];
           const isSelected = selectedPhase === phase.key;
+          const window = phaseWindows?.[phase.key] ?? null;
+          const windowLabel = window ? formatPhaseWindow(window) : null;
           return (
             <button
               key={phase.key}
               type="button"
               onClick={() => onSelectPhase(phase.key)}
               aria-pressed={isSelected}
-              title={phase.blurb}
+              title={
+                windowLabel
+                  ? `${phase.label} · ${windowLabel} · ${phase.blurb}`
+                  : phase.blurb
+              }
               style={
                 {
                   "--pc": `rgb(${color})`,
@@ -115,6 +129,17 @@ export function PhaseTimeline({
               <span className="text-[9px] leading-tight text-muted-foreground">
                 {phase.when}
               </span>
+              {/* Tonight's actual clock window, under the relative description
+                  — the relative line explains the phase, this one tells you
+                  when to leave. */}
+              {windowLabel && (
+                <span
+                  className="text-[9px] font-semibold leading-tight tabular-nums"
+                  style={{ color: `rgb(${color})` }}
+                >
+                  {windowLabel}
+                </span>
+              )}
             </button>
           );
         })}

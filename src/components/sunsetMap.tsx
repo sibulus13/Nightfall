@@ -54,6 +54,7 @@ import {
 import CelestialIndicators from "./celestialIndicators";
 import CyclingLoader from "./cyclingLoader";
 import { PhaseTimeline, type Phase } from "./phaseTimeline";
+import { getPhaseWindows, type PhaseWindows } from "~/lib/sunset/phaseWindows";
 import { bearingToCompass } from "~/lib/sunset/bearing";
 import type { SunsetSpot, SunsetSpotResponse } from "~/types/sunsetSpot";
 
@@ -291,6 +292,29 @@ const SunsetMap: React.FC<SunsetMapProps> = ({
     }
     return undefined;
   }, [markers, dateOptions, selectedDayIndex, getPredictionForSelectedDay]);
+
+  // Absolute clock windows per sunset phase, for the searched location on the
+  // selected day. Tied to the day picker rather than hardcoded to today, so
+  // planning tomorrow's shoot shows tomorrow's times — it just defaults to
+  // today because that is the default selection.
+  const phaseWindows = useMemo(() => {
+    if (!queryCenter) {
+      return null;
+    }
+
+    const selectedDateString = dateOptions[selectedDayIndex]?.dateString;
+    const date = selectedDateString ? new Date(selectedDateString) : new Date();
+
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+
+    return getPhaseWindows(
+      date,
+      queryCenter.lat,
+      normalizeLongitude(queryCenter.lng),
+    );
+  }, [queryCenter, dateOptions, selectedDayIndex]);
 
   // Update center when initialLocation changes
   useEffect(() => {
@@ -675,6 +699,7 @@ const SunsetMap: React.FC<SunsetMapProps> = ({
           availableFilters={availableSpotFilters}
           activeFilters={activeSpotFilters}
           selectedPhase={selectedPhase}
+          phaseWindows={phaseWindows}
           matchCount={matchedSpotCount}
           totalCount={sunsetSpots.length}
           isLoading={isLoadingSpots}
@@ -973,6 +998,7 @@ function SunsetSpotsPanel({
   availableFilters,
   activeFilters,
   selectedPhase,
+  phaseWindows,
   matchCount,
   totalCount,
   isLoading,
@@ -986,6 +1012,7 @@ function SunsetSpotsPanel({
   availableFilters: ActiveSpotFilters;
   activeFilters: ActiveSpotFilters;
   selectedPhase: Phase | null;
+  phaseWindows: PhaseWindows | null;
   matchCount: number;
   totalCount: number;
   isLoading: boolean;
@@ -1051,6 +1078,7 @@ function SunsetSpotsPanel({
         <PhaseTimeline
           selectedPhase={selectedPhase}
           onSelectPhase={onTogglePhase}
+          phaseWindows={phaseWindows}
         />
       </div>
 
