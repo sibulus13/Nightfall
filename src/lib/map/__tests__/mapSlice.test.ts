@@ -108,8 +108,23 @@ describe("hydrateFromLocalStorage", () => {
     // The name must go too — a name with no coordinates is exactly the
     // disagreement between the search bar and the map.
     expect(state.currentLocationName).toBeNull();
-    // And the poisoned key is cleared so it cannot come back next load.
+    // And both poisoned keys are cleared so they cannot come back next load.
     expect(localStorage.getItem(LOCATION_KEY)).toBeNull();
+    expect(localStorage.getItem(NAME_KEY)).toBeNull();
+  });
+
+  it("keeps a valid location and name intact on the happy path", () => {
+    localStorage.setItem(
+      LOCATION_KEY,
+      JSON.stringify({ lat: 49.2827, lng: -123.1207 }),
+    );
+    localStorage.setItem(NAME_KEY, JSON.stringify("Vancouver"));
+
+    const state = reducer(baseState(), hydrateFromLocalStorage());
+
+    expect(state.currentLocation).not.toBeNull();
+    expect(localStorage.getItem(LOCATION_KEY)).not.toBeNull();
+    expect(localStorage.getItem(NAME_KEY)).not.toBeNull();
   });
 
   it("leaves storage alone when no location was ever persisted", () => {

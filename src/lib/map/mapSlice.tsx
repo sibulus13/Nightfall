@@ -470,6 +470,10 @@ export const mapSlice = createSlice({
         if (savedLocation !== null && !isUsableLocation) {
           try {
             localStorage.removeItem("sunset-app-last-location");
+            // Drop the name with it. An orphaned name is precisely the state
+            // that made the search bar disagree with the map, so leaving it
+            // behind would preserve the seed of the same bug.
+            localStorage.removeItem(LOCATION_NAME_STORAGE_KEY);
           } catch {
             // Storage unavailable — the in-memory rejection below still holds.
           }
