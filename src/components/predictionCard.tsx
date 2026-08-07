@@ -1,11 +1,10 @@
 import { useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   Cloud,
   CloudRain,
   Droplets,
-  Eye,
-  Gauge,
   Hourglass,
   Lightbulb,
   MapPin,
@@ -49,6 +48,15 @@ export default function PredictionCard({
   const airQuality = getAirQuality(prediction);
   const recommendation = getSunsetRecommendation(prediction);
 
+  // Only ever surface the single most critical caveat — rain (kills the sunset)
+  // takes priority over an air-quality health note. Otherwise the card stays
+  // clean and shows nothing extra.
+  const rainRisk = 100 - prediction.scores.precipitation;
+  const criticalNote =
+    prediction.scores.precipitation < 70
+      ? `${rainRisk}% rain risk may wash out the sky.`
+      : airQuality.healthCaveat;
+
   function handleClick() {
     if (isDetailed) {
       onMapClick();
@@ -67,7 +75,7 @@ export default function PredictionCard({
     <Tooltip>
       <TooltipTrigger asChild>
         <article
-          className={`nf-card relative flex h-[400px] cursor-pointer flex-col overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md group-hover:opacity-70 hover:!opacity-100 ${
+          className={`nf-card relative flex h-[420px] cursor-pointer flex-col overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md group-hover:opacity-70 hover:!opacity-100 ${
             isDetailed ? "ring-2 ring-[#a6532d]" : ""
           }`}
           onClick={handleClick}
@@ -124,7 +132,7 @@ export default function PredictionCard({
               <ColourReadChip airQuality={airQuality} />
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+            <div className="flex min-h-0 flex-1 flex-col p-4">
               <div className="mb-2 flex justify-end">
                 <button
                   type="button"
@@ -136,73 +144,58 @@ export default function PredictionCard({
                 </button>
               </div>
 
-              <div>
-                <RecommendationBanner recommendation={recommendation} />
-
-                <div className="mb-2 mt-3 text-xs font-bold uppercase text-muted-foreground">
-                  Forecast signals
+              <div className="flex items-start gap-2 rounded-md border border-[#eee0d0] bg-[#faf5ee] p-3 dark:border-[#38322d] dark:bg-white/5">
+                <Lightbulb className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-[#a6532d] dark:text-[#f0a36d]" />
+                <div>
+                  <div className="text-xs font-black">{recommendation.headline}</div>
+                  <div className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                    {recommendation.tip}
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <SignalMetric
-                    icon={<Cloud className="h-3.5 w-3.5" />}
-                    label="Cloud"
-                    weight="38%"
-                    value={`${prediction.scores.cloudCoverage}%`}
-                    detail={`${prediction.cloud_cover.toFixed(0)}% cover`}
-                  />
-                  <SignalMetric
-                    icon={<Wind className="h-3.5 w-3.5" />}
-                    label="Air quality"
-                    weight="20%"
-                    value={`${prediction.scores.particulate}%`}
-                    detail={`AQI ${airQuality.aqi}`}
-                  />
-                  <SignalMetric
-                    icon={<Droplets className="h-3.5 w-3.5" />}
-                    label="Humidity"
-                    weight="13%"
-                    value={`${prediction.scores.humidity}%`}
-                    detail={`${prediction.humidity.toFixed(0)}% RH`}
-                  />
-                  <SignalMetric
-                    icon={<Eye className="h-3.5 w-3.5" />}
-                    label="Visibility"
-                    weight="13%"
-                    value={`${prediction.scores.visibility}%`}
-                    detail={formatVisibility(prediction.visibility)}
-                  />
-                  <SignalMetric
-                    icon={<Gauge className="h-3.5 w-3.5" />}
-                    label="Pressure"
-                    weight="8%"
-                    value={`${prediction.scores.pressure}%`}
-                    detail={`${prediction.surface_pressure.toFixed(0)} hPa`}
-                  />
-                  <SignalMetric
-                    icon={<CloudRain className="h-3.5 w-3.5" />}
-                    label="Rain gate"
-                    weight="gate"
-                    value={`${prediction.scores.precipitation}%`}
-                    detail={`${prediction.precipitation_probability.toFixed(0)}% chance`}
-                  />
-                </div>
-
-                <AirQualityPanel airQuality={airQuality} />
-
-                <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span>Signal agreement</span>
-                  <span className="font-semibold">
-                    +/-{prediction.scores.confidence} band
-                  </span>
-                </div>
-                {airQuality.healthCaveat ? (
-                  <p className="mt-1 text-[11px] leading-snug text-[#8b3d22] dark:text-[#f0a36d]">
-                    {airQuality.healthCaveat}
-                  </p>
-                ) : null}
               </div>
 
-              <div className="mt-3 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
+              <div className="mb-2 mt-3 text-xs font-bold uppercase text-muted-foreground">
+                Core signals
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <SignalMetric
+                  icon={<Cloud className="h-3.5 w-3.5" />}
+                  label="Cloud"
+                  weight="38%"
+                  value={`${prediction.scores.cloudCoverage}%`}
+                  detail={`${prediction.cloud_cover.toFixed(0)}% cover`}
+                />
+                <SignalMetric
+                  icon={<Wind className="h-3.5 w-3.5" />}
+                  label="Air quality"
+                  weight="20%"
+                  value={`${prediction.scores.particulate}%`}
+                  detail={`AQI ${airQuality.aqi}`}
+                />
+                <SignalMetric
+                  icon={<Droplets className="h-3.5 w-3.5" />}
+                  label="Humidity"
+                  weight="13%"
+                  value={`${prediction.scores.humidity}%`}
+                  detail={`${prediction.humidity.toFixed(0)}% RH`}
+                />
+                <SignalMetric
+                  icon={<CloudRain className="h-3.5 w-3.5" />}
+                  label="Rain"
+                  weight="gate"
+                  value={`${prediction.scores.precipitation}%`}
+                  detail={`${prediction.precipitation_probability.toFixed(0)}% chance`}
+                />
+              </div>
+
+              {criticalNote ? (
+                <div className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-[#8b3d22] dark:text-[#f0a36d]">
+                  <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />
+                  <span>{criticalNote}</span>
+                </div>
+              ) : null}
+
+              <div className="mt-auto flex items-center justify-center gap-2 pt-3 text-xs font-semibold text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5" />
                 Click again to view on map
               </div>
@@ -256,7 +249,7 @@ function SignalMetric({
   weight?: string;
 }) {
   return (
-    <div className="rounded-md bg-[#f5eee5] p-3 dark:bg-white/10">
+    <div className="rounded-md bg-[#f5eee5] p-2.5 dark:bg-white/10">
       <div className="flex items-center justify-between gap-1">
         <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           {icon}
@@ -289,69 +282,6 @@ function ColourReadChip({ airQuality }: { airQuality: AirQualitySummary }) {
   );
 }
 
-function RecommendationBanner({
-  recommendation,
-}: {
-  recommendation: ReturnType<typeof getSunsetRecommendation>;
-}) {
-  return (
-    <div className="rounded-md border border-[#eee0d0] bg-[#faf5ee] p-3 dark:border-[#38322d] dark:bg-white/5">
-      <div className="flex items-start gap-2">
-        <Lightbulb className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-[#a6532d] dark:text-[#f0a36d]" />
-        <div>
-          <div className="text-xs font-black">{recommendation.headline}</div>
-          {recommendation.driver ? (
-            <div className="mt-1 text-[11px] leading-snug text-muted-foreground">
-              <span className="font-semibold text-[#3f7d5a]">Driver:</span>{" "}
-              {recommendation.driver}
-            </div>
-          ) : null}
-          {recommendation.limiter ? (
-            <div className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-              <span className="font-semibold text-[#b0533a]">Watch:</span>{" "}
-              {recommendation.limiter}
-            </div>
-          ) : null}
-          <div className="mt-1 text-[11px] leading-snug text-foreground/80">
-            {recommendation.tip}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AirQualityPanel({ airQuality }: { airQuality: AirQualitySummary }) {
-  return (
-    <div className="mt-2 rounded-md bg-[#f5eee5] p-3 dark:bg-white/10">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Wind className="h-3.5 w-3.5" />
-          Air quality
-        </div>
-        <span
-          className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-          style={{ backgroundColor: airQuality.category.color }}
-        >
-          AQI {airQuality.aqi} · {airQuality.category.label}
-        </span>
-      </div>
-      <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
-        <span>
-          PM2.5 <span className="font-semibold text-foreground">{airQuality.pm2_5.toFixed(0)}</span>
-        </span>
-        <span>
-          PM10 <span className="font-semibold text-foreground">{airQuality.pm10.toFixed(0)}</span>
-        </span>
-        <span className="text-[10px]">µg/m³</span>
-      </div>
-      <div className="mt-1 text-[11px] leading-snug text-[#8b3d22] dark:text-[#f0a36d]">
-        {airQuality.effectLabel}
-      </div>
-    </div>
-  );
-}
-
 function ScoreRangeBar({
   score,
   confidence,
@@ -379,14 +309,6 @@ function ScoreRangeBar({
       </div>
     </div>
   );
-}
-
-function formatVisibility(visibility: number): string {
-  if (visibility >= 1000) {
-    return `${(visibility / 1000).toFixed(1)} km`;
-  }
-
-  return `${visibility.toFixed(0)} m`;
 }
 
 function getPredictionSummary(score: number): string {
