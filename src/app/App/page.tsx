@@ -38,6 +38,30 @@ const truncateScore = (score: number, lowerLimit = 0, upperLimit = 100) => {
   return score.toFixed(0);
 };
 
+// The single standout evening in the visible forecast — flagged only when it is
+// worth chasing (>= 55) AND clearly beats the runner-up (>= 6 pts). A flat week
+// crowns nobody, so the badge stays honest rather than always picking a "best".
+const TOP_PICK_MIN_SCORE = 55;
+const TOP_PICK_MIN_MARGIN = 6;
+
+function getTopPickIndex(scores: number[]): number {
+  if (scores.length < 2) return -1;
+  let bestIdx = 0;
+  let secondBest = -Infinity;
+  scores.forEach((score, i) => {
+    if (score > scores[bestIdx]!) {
+      secondBest = scores[bestIdx]!;
+      bestIdx = i;
+    } else if (score > secondBest) {
+      secondBest = score;
+    }
+  });
+  const best = scores[bestIdx]!;
+  if (best < TOP_PICK_MIN_SCORE) return -1;
+  if (best - secondBest < TOP_PICK_MIN_MARGIN) return -1;
+  return bestIdx;
+}
+
 type AppTab = "predictions" | "map";
 
 const APP_ACTIVE_TAB_STORAGE_KEY = "sunset-app-active-tab";
@@ -492,10 +516,15 @@ export default function AppPage() {
                   className="group grid gap-3 md:grid-cols-2 lg:grid-cols-3"
                   style={{ alignItems: "center" }}
                 >
-                  {prediction.map((entry, i) => (
+                  {(() => {
+                    const topPickIndex = getTopPickIndex(
+                      prediction.map((p: Prediction) => p.score),
+                    );
+                    return prediction.map((entry, i) => (
                     <PredictionCard
                       key={i}
                       prediction={entry}
+                      isTopPick={i === topPickIndex}
                       onMapClick={() => {
                         setActiveTab("map");
                         // Extract date part directly from sunset_time to avoid timezone issues
@@ -522,7 +551,8 @@ export default function AppPage() {
                       getScoreGradient={getScoreGradient}
                       truncateScore={truncateScore}
                     />
-                  ))}
+                    ));
+                  })()}
                 </div>
               ) : (
                 <div className="nf-panel flex h-64 items-center justify-center">

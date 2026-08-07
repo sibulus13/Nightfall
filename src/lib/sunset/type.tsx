@@ -48,6 +48,7 @@ export type AirQualityForecast = {
     european_aqi_nitrogen_dioxide: number[];
     european_aqi_ozone: number[];
     european_aqi_sulphur_dioxide: number[];
+    us_aqi: number[];
     aerosol_optical_depth: number[];
     aerosol_optical_depth_1020nm: number[];
     alder_pollen: number[];
@@ -88,7 +89,6 @@ export type Prediction = {
     stability: number;
     uv: number;
     aerosolOpticalDepth: number;
-    europeanAQI: number;
     ozone: number;
     nitrogenDioxide: number;
     confidence: number;
@@ -111,7 +111,7 @@ export type Prediction = {
   uv_index_clear_sky: number;
   pm10: number;
   pm2_5: number;
-  european_aqi: number;
+  us_aqi: number;
   aerosol_optical_depth: number;
   ozone: number;
   nitrogen_dioxide: number;
@@ -149,7 +149,7 @@ export type PredictionData = {
   uv_index_clear_sky: number;
   pm10: number;
   pm2_5: number;
-  european_aqi: number;
+  us_aqi: number;
   aerosol_optical_depth: number;
   ozone: number;
   nitrogen_dioxide: number;

@@ -13,7 +13,13 @@ import { type PredictionData, type Prediction, type ScoreStats } from "~/lib/sun
  *   wind              7%
  *   temperature       5%
  *
- * Stability, UV, AOD, AQI, ozone and NO2 are diagnostic-only.
+ * Stability, UV, AOD, ozone and NO2 are diagnostic-only.
+ *
+ * The weighted sum is then passed through `calibrateScore` (a monotonic
+ * contrast stretch) before rounding, because the raw sum collapses into a
+ * narrow ~0.66–0.90 band on ordinary days. Per-factor scores in the returned
+ * object stay uncalibrated (they report absolute factor quality); only the
+ * top-line `score` is stretched to restore discrimination.
  */
 export function calculateSunsetScore(prediction: PredictionData) {
   const cCScore = cloudQualityScore(prediction);
@@ -34,12 +40,20 @@ export function calculateSunsetScore(prediction: PredictionData) {
     tScore  * 0.05;
 
   const precipBlock = precipitationBlocker(prediction);
-  const finalScore  = Math.max(0.01, Math.min(1.0, baseScore * precipBlock));
+  const gatedScore  = Math.max(0.01, Math.min(1.0, baseScore * precipBlock));
+
+  // Contrast-stretch calibration. Six of the seven factors (visibility, wind,
+  // temperature, pressure, humidity, aerosol) sit near their ceiling on an
+  // ordinary dry day, so the raw weighted sum collapses into a narrow ~0.66–0.90
+  // band — every clear evening reads "~80" and the score stops discriminating.
+  // We remap that dense operating band across the full 0–1 range so a genuinely
+  // glorious sky (textured cloud + clean horizon) reaches the 90s while a bland
+  // cloudless sky settles into the 40s. Monotonic, so ranking is preserved.
+  const finalScore  = calibrateScore(gatedScore);
 
   const sScore   = stabilityScore(prediction);
   const uScore   = uvScore(prediction);
   const aodScore = aerosolOpticalDepthScore(prediction);
-  const aqiScore = europeanAQIScore(prediction);
   const o3Score  = ozoneScore(prediction);
   const no2Score = nitrogenDioxideScore(prediction);
 
@@ -62,7 +76,6 @@ export function calculateSunsetScore(prediction: PredictionData) {
     stability:           Math.round(sScore      * 100),
     uv:                  Math.round(uScore      * 100),
     aerosolOpticalDepth: Math.round(aodScore    * 100),
-    europeanAQI:         Math.round(aqiScore    * 100),
     ozone:               Math.round(o3Score     * 100),
     nitrogenDioxide:     Math.round(no2Score    * 100),
     confidence,
@@ -197,6 +210,35 @@ function precipitationBlocker(prediction: PredictionData): number {
   return Math.max(0.05, 0.15 - (prob - 90) * 0.01);
 }
 
+// Piecewise-linear remap of the raw gated score (x) to a displayed score (y).
+// Anchors are chosen so the crowded 0.66–0.88 region — where almost every dry
+// forecast lands — is stretched to span 0.42–0.90, roughly 2.5x the contrast,
+// while the tails (rain-gated lows, near-perfect skies) keep their meaning.
+const CALIBRATION_ANCHORS: ReadonlyArray<readonly [number, number]> = [
+  [0.0, 0.0],
+  [0.4, 0.08],
+  [0.5, 0.18],
+  [0.6, 0.32],
+  [0.66, 0.42],
+  [0.72, 0.55],
+  [0.8, 0.76],
+  [0.88, 0.9],
+  [1.0, 1.0],
+];
+
+export function calibrateScore(raw: number): number {
+  const x = Math.max(0, Math.min(1, raw));
+  for (let i = 1; i < CALIBRATION_ANCHORS.length; i++) {
+    const [x0, y0] = CALIBRATION_ANCHORS[i - 1]!;
+    const [x1, y1] = CALIBRATION_ANCHORS[i]!;
+    if (x <= x1) {
+      const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+      return y0 + t * (y1 - y0);
+    }
+  }
+  return 1;
+}
+
 export function aggregateScores(predictions: Prediction[]): ScoreStats {
   if (predictions.length === 0) return { mean: 0, std: 0, min: 0, max: 0, count: 0 };
   const scores = predictions.map((p) => p.score);
@@ -239,15 +281,6 @@ function aerosolOpticalDepthScore(prediction: PredictionData): number {
   if (aod > 0.5) return 0.5;
   if (aod > 0.3) return 0.7;
   if (aod > 0.1) return 0.9;
-  return 0.8;
-}
-
-function europeanAQIScore(prediction: PredictionData): number {
-  const aqi = prediction.european_aqi;
-  if (aqi > 80) return 0.3;
-  if (aqi > 60) return 0.5;
-  if (aqi > 40) return 0.8;
-  if (aqi > 20) return 0.9;
   return 0.8;
 }
 

@@ -22,7 +22,6 @@ const dummyPredictionInstance: Prediction = {
     stability: 0,
     uv: 0,
     aerosolOpticalDepth: 0,
-    europeanAQI: 0,
     ozone: 0,
     nitrogenDioxide: 0,
     confidence: 0,
@@ -47,7 +46,7 @@ const dummyPredictionInstance: Prediction = {
   // Air quality data
   pm10: 0,
   pm2_5: 0,
-  european_aqi: 0,
+  us_aqi: 0,
   // Enhanced air quality parameters
   aerosol_optical_depth: 0,
   ozone: 0,

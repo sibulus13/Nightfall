@@ -30,7 +30,7 @@ export function calculateSunsetPredictions(
 
     let pm10 = 0;
     let pm2_5 = 0;
-    let european_aqi = 0;
+    let us_aqi = 0;
     let ozone = 0;
     let nitrogen_dioxide = 0;
     let aerosol_optical_depth = 0;
@@ -50,13 +50,6 @@ export function calculateSunsetPredictions(
           interpolateRatio,
         );
       }
-      if (airQualityForecast.hourly.european_aqi?.[sunset_start_hourly_index] !== undefined) {
-        european_aqi = interpolate(
-          airQualityForecast.hourly.european_aqi[sunset_start_hourly_index] ?? 0,
-          airQualityForecast.hourly.european_aqi[sunset_end_hourly_index] ?? 0,
-          interpolateRatio,
-        );
-      }
       if (airQualityForecast.hourly.ozone?.[sunset_start_hourly_index] !== undefined) {
         ozone = interpolate(
           airQualityForecast.hourly.ozone[sunset_start_hourly_index] ?? 0,
@@ -68,6 +61,13 @@ export function calculateSunsetPredictions(
         nitrogen_dioxide = interpolate(
           airQualityForecast.hourly.nitrogen_dioxide[sunset_start_hourly_index] ?? 0,
           airQualityForecast.hourly.nitrogen_dioxide[sunset_end_hourly_index] ?? 0,
+          interpolateRatio,
+        );
+      }
+      if (airQualityForecast.hourly.us_aqi?.[sunset_start_hourly_index] !== undefined) {
+        us_aqi = interpolate(
+          airQualityForecast.hourly.us_aqi[sunset_start_hourly_index] ?? 0,
+          airQualityForecast.hourly.us_aqi[sunset_end_hourly_index] ?? 0,
           interpolateRatio,
         );
       }
@@ -182,7 +182,7 @@ export function calculateSunsetPredictions(
       ),
       pm10,
       pm2_5,
-      european_aqi,
+      us_aqi,
       aerosol_optical_depth,
       ozone,
       nitrogen_dioxide,
@@ -213,7 +213,7 @@ export function calculateSunsetPredictions(
       uv_index_clear_sky: prediction.uv_index_clear_sky,
       pm10: prediction.pm10,
       pm2_5: prediction.pm2_5,
-      european_aqi: prediction.european_aqi,
+      us_aqi: prediction.us_aqi,
       aerosol_optical_depth: prediction.aerosol_optical_depth,
       ozone: prediction.ozone,
       nitrogen_dioxide: prediction.nitrogen_dioxide,
