@@ -83,7 +83,7 @@ describe("getAirQuality", () => {
   it("attaches a health caveat once AQI is unhealthy", () => {
     const aq = getAirQuality(makePrediction({ pm2_5: 90, us_aqi: 165 }));
     expect(aq.effect).toBe("muted");
-    expect(aq.healthCaveat).toContain("sensitive groups");
+    expect(aq.healthCaveat).toMatch(/unhealthy air/i);
   });
 
   it("detects a coarse dust-driven haze from the PM10:PM2.5 ratio", () => {

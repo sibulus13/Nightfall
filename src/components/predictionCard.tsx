@@ -75,7 +75,7 @@ export default function PredictionCard({
     <Tooltip>
       <TooltipTrigger asChild>
         <article
-          className={`nf-card relative flex h-[420px] cursor-pointer flex-col overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md group-hover:opacity-70 hover:!opacity-100 ${
+          className={`nf-card relative flex h-[440px] cursor-pointer flex-col overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md group-hover:opacity-70 hover:!opacity-100 ${
             isDetailed ? "ring-2 ring-[#a6532d]" : ""
           }`}
           onClick={handleClick}

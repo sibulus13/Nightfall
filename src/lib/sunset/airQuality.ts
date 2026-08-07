@@ -85,7 +85,7 @@ export function getAirQuality(prediction: Prediction): AirQualitySummary {
   }
 
   const healthCaveat = category.unhealthy
-    ? `Air quality is ${category.label.toLowerCase()} — sensitive groups should limit time outside.`
+    ? `Unhealthy air (AQI ${aqi}) — limit time outdoors.`
     : null;
 
   return { aqi, category, pm2_5, pm10, effect, effectLabel, healthCaveat };
