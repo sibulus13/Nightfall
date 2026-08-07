@@ -4,14 +4,20 @@ import { type PredictionData, type Prediction, type ScoreStats } from "~/lib/sun
  * Weighted additive scoring (7 factors, weights sum to 1.0) with a single
  * multiplicative precipitation blocker.
  *
- * Factor weights:
- *   cloud quality    35%
- *   visibility       18%
- *   humidity         13%
- *   pressure         12%
- *   aerosol enhance  10%
- *   wind              7%
- *   temperature       5%
+ * Weights follow the physics of a vivid sunset: a CANVAS (cloud structure) lit
+ * through a clean TRANSMISSION path (air/aerosol, humidity, visibility). Those
+ * four are the causal core (84%); pressure/wind/temperature are secondary
+ * proxies (16%) that mostly act through the core, so they are weighted low to
+ * keep them from flattening the score.
+ *
+ * Factor weights (v2):
+ *   cloud quality        38%   ← canvas
+ *   air quality/aerosol  20%   ← transmission + the "pollution paradox" colour
+ *   humidity             13%   ← transmission
+ *   visibility           13%   ← transmission
+ *   pressure              8%   ← proxy
+ *   wind                  4%   ← proxy
+ *   temperature           4%   ← proxy
  *
  * Stability, UV, AOD, ozone and NO2 are diagnostic-only.
  *
@@ -26,18 +32,18 @@ export function calculateSunsetScore(prediction: PredictionData) {
   const vsScore = visibilityScore(prediction);
   const hScore  = humidityScore(prediction);
   const pScore  = pressureScore(prediction);
-  const aScore  = aerosolEnhancementScore(prediction);
+  const aScore  = airQualityScore(prediction);
   const wScore  = windScore(prediction);
   const tScore  = temperatureScore(prediction);
 
   const baseScore =
-    cCScore * 0.35 +
-    vsScore * 0.18 +
+    cCScore * 0.38 +
+    aScore  * 0.20 +
     hScore  * 0.13 +
-    pScore  * 0.12 +
-    aScore  * 0.10 +
-    wScore  * 0.07 +
-    tScore  * 0.05;
+    vsScore * 0.13 +
+    pScore  * 0.08 +
+    wScore  * 0.04 +
+    tScore  * 0.04;
 
   const precipBlock = precipitationBlocker(prediction);
   const gatedScore  = Math.max(0.01, Math.min(1.0, baseScore * precipBlock));
@@ -94,28 +100,53 @@ function pressureScore(prediction: PredictionData): number {
   return Math.max(0.25, 0.35 - (970 - p) * 0.01);
 }
 
-// Moderate PM2.5 (12–25 µg/m³) scatters blue wavelengths, intensifying reds.
-// Very clean air (<5 µg/m³) still scores 0.80 — vivid unenhanced colors.
-function aerosolEnhancementScore(prediction: PredictionData): number {
+// Composite air-quality / aerosol factor — the physical link between airborne
+// particulates and sunset colour. Combines four signals:
+//   1. PM2.5 fine-aerosol colour curve (the "pollution paradox")
+//   2. Aerosol optical depth — the most direct predictor of reddening
+//   3. PM10 coarse-dust penalty (neutral, contrast-flattening haze)
+//   4. US AQI extreme penalty (only at hazardous levels, to avoid double-count)
+function airQualityScore(prediction: PredictionData): number {
   const pm2_5 = prediction.pm2_5;
+  const pm10  = prediction.pm10;
   const aod   = prediction.aerosol_optical_depth;
+  const aqi   = prediction.us_aqi;
 
-  let pm25Score: number;
-  if (pm2_5 < 3)        pm25Score = 0.80;
-  else if (pm2_5 < 12)  pm25Score = 0.80 + ((pm2_5 - 3)  / 9)  * 0.15;
-  else if (pm2_5 < 25)  pm25Score = 0.95 + ((pm2_5 - 12) / 13) * 0.05;
-  else if (pm2_5 < 50)  pm25Score = 1.00 - ((pm2_5 - 25) / 25) * 0.20;
-  else if (pm2_5 < 75)  pm25Score = 0.80 - ((pm2_5 - 50) / 25) * 0.25;
-  else if (pm2_5 < 150) pm25Score = 0.55 - ((pm2_5 - 75) / 75) * 0.25;
-  else                  pm25Score = 0.30;
+  // (1) Fine-aerosol colour curve. Peak enhancement 12–25 µg/m³; very clean air
+  // still scores 0.80 (crisp, if less fiery); heavy smoke collapses it.
+  let pm25Color: number;
+  if (pm2_5 < 3)        pm25Color = 0.80;
+  else if (pm2_5 < 12)  pm25Color = 0.80 + ((pm2_5 - 3)  / 9)  * 0.15;
+  else if (pm2_5 < 25)  pm25Color = 0.95 + ((pm2_5 - 12) / 13) * 0.05;
+  else if (pm2_5 < 50)  pm25Color = 1.00 - ((pm2_5 - 25) / 25) * 0.20;
+  else if (pm2_5 < 75)  pm25Color = 0.80 - ((pm2_5 - 50) / 25) * 0.25;
+  else if (pm2_5 < 150) pm25Color = 0.55 - ((pm2_5 - 75) / 75) * 0.25;
+  else                  pm25Color = 0.30;
 
-  const aodModifier = aod < 0.15 ? -0.05
-                    : aod < 0.30 ?  0.05
-                    : aod < 0.50 ?  0.00
-                    : aod < 0.80 ? -0.10
-                    :              -0.25;
+  // (2) Aerosol optical depth. A moderate column (0.15–0.35) reddens light while
+  // still transmitting it; a thick column (>0.8) dims and greys the sky.
+  let aodScore: number;
+  if (aod < 0.05)      aodScore = 0.80;
+  else if (aod < 0.15) aodScore = 0.80 + ((aod - 0.05) / 0.10) * 0.12;
+  else if (aod < 0.35) aodScore = 0.92 + ((aod - 0.15) / 0.20) * 0.08;
+  else if (aod < 0.55) aodScore = 1.00 - ((aod - 0.35) / 0.20) * 0.15;
+  else if (aod < 0.80) aodScore = 0.85 - ((aod - 0.55) / 0.25) * 0.25;
+  else if (aod < 1.20) aodScore = 0.60 - ((aod - 0.80) / 0.40) * 0.20;
+  else                 aodScore = 0.40;
 
-  return Math.max(0.25, Math.min(1.0, pm25Score + aodModifier));
+  // Fine-aerosol colour and column reddening are two halves of one story.
+  let score = pm25Color * 0.5 + aodScore * 0.5;
+
+  // (3) Coarse-dust penalty — high PM10:PM2.5 ratio is neutral dust, not
+  // colour-enhancing fine smoke, and flattens contrast.
+  if (pm10 > 100 && pm10 > pm2_5 * 3) score *= 0.85;
+
+  // (4) Hazardous-AQI penalty. The pollutants already live in PM2.5/AOD above,
+  // so AQI only adds a small extra bite at genuinely dangerous levels.
+  if (aqi > 300)      score *= 0.75;
+  else if (aqi > 200) score *= 0.88;
+
+  return Math.max(0.20, Math.min(1.0, score));
 }
 
 // High humidity scatters light via water vapour and aerosol nucleation, muting colours.

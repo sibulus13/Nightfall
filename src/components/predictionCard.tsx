@@ -67,17 +67,17 @@ export default function PredictionCard({
     <Tooltip>
       <TooltipTrigger asChild>
         <article
-          className={`nf-card relative min-h-[310px] cursor-pointer overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md group-hover:opacity-70 hover:!opacity-100 ${
+          className={`nf-card relative flex h-[400px] cursor-pointer flex-col overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md group-hover:opacity-70 hover:!opacity-100 ${
             isDetailed ? "ring-2 ring-[#a6532d]" : ""
           }`}
           onClick={handleClick}
         >
           <div
-            className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${scoreGradient.color}`}
+            className={`absolute inset-x-0 top-0 z-10 h-1.5 bg-gradient-to-r ${scoreGradient.color}`}
             style={{ filter: `saturate(${scoreGradient.saturation}%)` }}
           />
 
-          <div className="border-b border-[#eee0d0] px-4 pb-3 pt-5 dark:border-[#38322d]">
+          <div className="shrink-0 border-b border-[#eee0d0] px-4 pb-3 pt-5 dark:border-[#38322d]">
             <div className="flex items-center justify-between gap-2">
               <div className="text-sm font-black">
                 {formatDate(prediction.sunset_time)}
@@ -93,7 +93,7 @@ export default function PredictionCard({
           </div>
 
           {!isDetailed ? (
-            <div className="flex min-h-[250px] flex-col justify-between p-4">
+            <div className="flex min-h-0 flex-1 flex-col justify-between p-4">
               <div className="flex items-center justify-between gap-4">
                 <WeatherDisplay weatherCode={prediction.weather_code} />
                 <div className="flex min-w-32 flex-col items-center rounded-md bg-[#f5eee5] px-4 py-5 dark:bg-white/10">
@@ -124,7 +124,7 @@ export default function PredictionCard({
               <ColourReadChip airQuality={airQuality} />
             </div>
           ) : (
-            <div className="flex min-h-[250px] flex-col p-4">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
               <div className="mb-2 flex justify-end">
                 <button
                   type="button"
@@ -146,36 +146,42 @@ export default function PredictionCard({
                   <SignalMetric
                     icon={<Cloud className="h-3.5 w-3.5" />}
                     label="Cloud"
+                    weight="38%"
                     value={`${prediction.scores.cloudCoverage}%`}
                     detail={`${prediction.cloud_cover.toFixed(0)}% cover`}
                   />
                   <SignalMetric
-                    icon={<Eye className="h-3.5 w-3.5" />}
-                    label="Visibility"
-                    value={`${prediction.scores.visibility}%`}
-                    detail={formatVisibility(prediction.visibility)}
+                    icon={<Wind className="h-3.5 w-3.5" />}
+                    label="Air quality"
+                    weight="20%"
+                    value={`${prediction.scores.particulate}%`}
+                    detail={`AQI ${airQuality.aqi}`}
                   />
                   <SignalMetric
                     icon={<Droplets className="h-3.5 w-3.5" />}
                     label="Humidity"
+                    weight="13%"
                     value={`${prediction.scores.humidity}%`}
                     detail={`${prediction.humidity.toFixed(0)}% RH`}
                   />
                   <SignalMetric
-                    icon={<Wind className="h-3.5 w-3.5" />}
-                    label="Wind"
-                    value={`${prediction.scores.wind}%`}
-                    detail={`${prediction.wind_speed_10m.toFixed(0)} km/h`}
+                    icon={<Eye className="h-3.5 w-3.5" />}
+                    label="Visibility"
+                    weight="13%"
+                    value={`${prediction.scores.visibility}%`}
+                    detail={formatVisibility(prediction.visibility)}
                   />
                   <SignalMetric
                     icon={<Gauge className="h-3.5 w-3.5" />}
                     label="Pressure"
+                    weight="8%"
                     value={`${prediction.scores.pressure}%`}
                     detail={`${prediction.surface_pressure.toFixed(0)} hPa`}
                   />
                   <SignalMetric
                     icon={<CloudRain className="h-3.5 w-3.5" />}
                     label="Rain gate"
+                    weight="gate"
                     value={`${prediction.scores.precipitation}%`}
                     detail={`${prediction.precipitation_probability.toFixed(0)}% chance`}
                   />
@@ -240,17 +246,27 @@ function SignalMetric({
   label,
   value,
   detail,
+  weight,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   detail: string;
+  /** Optional weight-in-score annotation, e.g. "38%" or "gate". */
+  weight?: string;
 }) {
   return (
     <div className="rounded-md bg-[#f5eee5] p-3 dark:bg-white/10">
-      <div className="flex items-center gap-1.5 text-muted-foreground">
-        {icon}
-        {label}
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          {icon}
+          <span className="truncate">{label}</span>
+        </div>
+        {weight ? (
+          <span className="shrink-0 rounded-full bg-black/5 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground dark:bg-white/10">
+            {weight}
+          </span>
+        ) : null}
       </div>
       <div className="mt-1 text-base font-black">{value}</div>
       <div className="text-[11px] text-muted-foreground">{detail}</div>

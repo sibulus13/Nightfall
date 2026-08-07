@@ -116,16 +116,74 @@ absolute number. The forecast list now flags the single standout day — but onl
 when it's worth chasing (≥55) **and** beats the runner-up by ≥6 pts, so a flat
 week honestly crowns nobody.
 
-### Proposed (NOT yet applied — changes every live score)
+## 4. Model v2 — core metrics & air quality in the score
 
-**Penalty-only reweighting.** The principled cure for the high floor: keep cloud
-+ AOD as the additive "colour potential", and convert the near-constant factors
-(visibility, wind, temperature, humidity) into **multiplicative dampers that sit
-at ~1.0 normally and only bite when genuinely bad**. This removes the ~0.55
-constant floor at its source rather than stretching around it, and lets AOD —
-the most physically-direct predictor of redness — carry more direct weight.
-Deferred because it reorders scores on a live site and wants validation against
-real observed sunsets first.
+The reviewer's instinct ("air particulates directly affect colour vibrancy, so
+they should count") is physically correct. A vivid sunset is three things
+multiplied:
+
+```mermaid
+flowchart TD
+  Q[Sunset quality] --> C[Canvas: cloud structure]
+  Q --> T[Transmission of colour: air/aerosol + humidity + visibility]
+  Q --> G[Gate: precipitation]
+  T --> A[Air &amp; aerosol — PM2.5, AOD, PM10, AQI]
+```
+
+**The core metrics** are the ones that vary *and* are causal — cloud (the canvas)
+and the transmission cluster (air/aerosol, humidity, visibility). Pressure, wind
+and temperature are **proxies**: they matter only through their effect on the
+core (high pressure ⇒ stable, dry, clean air), so weighting them heavily just
+re-imports the same signal and inflates the floor.
+
+### Weight change (v1 → v2)
+
+| Factor | Role | v1 | v2 |
+|---|---|---:|---:|
+| Cloud quality | canvas | 35% | **38%** |
+| **Air quality / aerosol** | transmission + colour | 10% | **20%** |
+| Humidity | transmission | 13% | 13% |
+| Visibility | transmission | 18% | **13%** |
+| Pressure | proxy | 12% | **8%** |
+| Wind | proxy | 7% | **4%** |
+| Temperature | proxy | 5% | **4%** |
+| Precipitation | gate (×) | gate | gate |
+
+Causal core (cloud + air + humidity + visibility) rises from 76% → **84%**;
+proxies fall from 24% → 16%. This both honours the physics and further relieves
+the ~80 compression (less weight on near-constant proxies ⇒ more output variance).
+
+### The air-quality composite
+
+`airQualityScore` (was a 10% PM2.5-plus-a-nudge factor) now blends four signals:
+
+1. **PM2.5 colour curve** — the pollution paradox (peak 12–25 µg/m³).
+2. **AOD** — the most direct predictor of reddening; moderate column (0.15–0.35)
+   reddens while transmitting, thick (>0.8) dims/greys. Now a full half of the
+   composite, not a ±0.05 nudge.
+3. **PM10 coarse-dust penalty** — high PM10:PM2.5 ⇒ neutral dust, flattens contrast.
+4. **US AQI** — small extra penalty only at hazardous levels (avoids double-
+   counting the same particles already in PM2.5/AOD).
+
+### Measured impact (same sky, only the labelled variable changes)
+
+| Scenario | v1 | v2 | air factor v1→v2 |
+|---|---:|---:|---|
+| Textured cloud + sweet-spot aerosol | 98 | 97 | 100→97 |
+| Clear sky, clean air (no cloud canvas) | 86 | 82 | 75→80 |
+| Good cloud, thick wildfire smoke | 65 | **56** | 25→31 |
+| Decent cloud, hazy urban aerosol (sweet-ish) | 72 | **75** | 78→88 |
+| Bland low overcast | 44 | 39 | 97→92 |
+
+Air quality now swings the top-line score by ~10 pts in the extremes — it is a
+weighted driver, not decoration. Scenario spread is a healthy 39–97.
+
+### Still deferred
+
+**Penalty-only proxies + window/directional sampling.** Converting the proxy
+factors to multiplicative dampers (≈1.0 normally, bite only when extreme) would
+remove the residual floor at its source; combined with window sampling (§2) it's
+the next model iteration once observed-sunset ground truth exists for validation.
 
 ## Decisions
 
@@ -134,6 +192,7 @@ real observed sunsets first.
 | SC-1 | Fetch US AQI hourly; surface AQI + PM2.5/PM10 on card | confirmed | fetched data was being dropped; air quality is dual-purpose | — |
 | SC-2 | Ship monotonic contrast-stretch calibration | assumed | fixes ~80 clustering, ordering-preserving, reversible | after real-sunset validation data exists |
 | SC-3 | Add relative "Top pick" badge (≥55, ≥6-pt margin) | assumed | comparative rank > absolute number for chase decisions | if users want a fuller ranked list |
-| SC-4 | Defer penalty-only reweighting | assumed | principled but reorders live scores; needs ground truth | when observed-sunset labels are collected |
+| SC-4 | Model v2: air/aerosol composite raised to 20%, proxies trimmed (see §4) | confirmed | air particulates are causal for colour; proxies were over-weighted | validate vs observed sunsets |
+| SC-7 | Fixed card height (400px), detail body scrolls | confirmed | front/detail must be same size when flipping | — |
 | SC-5 | Defer window/directional sampling | assumed | bigger change; point sampling adequate short-term | when calibration validation starts |
 | SC-6 | Removed dead `europeanAQIScore` + `european_aqi`/`europeanAQI` fields (read a never-fetched value) | confirmed | constant 0.8, misleading diagnostic | — |
