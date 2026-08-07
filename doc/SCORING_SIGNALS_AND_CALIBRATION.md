@@ -193,6 +193,6 @@ the next model iteration once observed-sunset ground truth exists for validation
 | SC-2 | Ship monotonic contrast-stretch calibration | assumed | fixes ~80 clustering, ordering-preserving, reversible | after real-sunset validation data exists |
 | SC-3 | Add relative "Top pick" badge (≥55, ≥6-pt margin) | assumed | comparative rank > absolute number for chase decisions | if users want a fuller ranked list |
 | SC-4 | Model v2: air/aerosol composite raised to 20%, proxies trimmed (see §4) | confirmed | air particulates are causal for colour; proxies were over-weighted | validate vs observed sunsets |
-| SC-7 | Fixed card height (400px), detail body scrolls | confirmed | front/detail must be same size when flipping | — |
+| SC-7 | Fixed card height (460px), no scroll; detail trimmed to 4 core tiles + one recommendation line + a critical caveat shown only when it applies | confirmed | hobby-app scope: core info at a glance, front/detail same size | — |
 | SC-5 | Defer window/directional sampling | assumed | bigger change; point sampling adequate short-term | when calibration validation starts |
 | SC-6 | Removed dead `europeanAQIScore` + `european_aqi`/`europeanAQI` fields (read a never-fetched value) | confirmed | constant 0.8, misleading diagnostic | — |
