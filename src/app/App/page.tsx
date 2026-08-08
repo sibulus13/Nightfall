@@ -120,8 +120,18 @@ function getUrlLocation(): { lat: number; lng: number } | null {
   }
 
   const searchParams = new URLSearchParams(window.location.search);
-  const lat = Number(searchParams.get("lat"));
-  const lng = Number(searchParams.get("lon") ?? searchParams.get("lng"));
+  const latRaw = searchParams.get("lat");
+  const lngRaw = searchParams.get("lon") ?? searchParams.get("lng");
+
+  // A param-less URL must be "no location", not {0,0}. `Number(null)` is 0,
+  // which previously produced a truthy {0,0} that forced the map tab and the
+  // {0,0} sentinel on every clean load — clobbering the cached view + location.
+  if (!latRaw || !lngRaw) {
+    return null;
+  }
+
+  const lat = Number(latRaw);
+  const lng = Number(lngRaw);
 
   if (
     !Number.isFinite(lat) ||
@@ -166,7 +176,6 @@ export default function AppPage() {
   const dispatch = useDispatch();
   const [currentLocation, setCurrentLocation] = useState({ lat: 0, lng: 0 });
   const [activeTab, setActiveTab] = useState<AppTab>("predictions");
-  const [isActiveTabHydrated, setIsActiveTabHydrated] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [locationName, setLocationName] = useState<string>("");
   const mapLocationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -236,17 +245,18 @@ export default function AppPage() {
     } else {
       setActiveTab("predictions");
     }
-
-    setIsActiveTabHydrated(true);
   }, []);
 
-  useEffect(() => {
-    if (!isActiveTabHydrated) {
-      return;
+  // Persist only EXPLICIT tab choices as the remembered "home" view. Transient
+  // switches — peeking at a card on the map, or a shared ?lat/lon link — change
+  // the visible tab without changing what we restore on the next visit, so the
+  // user lands back where they were actually working.
+  const selectTab = useCallback((tab: AppTab) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(APP_ACTIVE_TAB_STORAGE_KEY, tab);
     }
-
-    localStorage.setItem(APP_ACTIVE_TAB_STORAGE_KEY, activeTab);
-  }, [activeTab, isActiveTabHydrated]);
+  }, []);
 
   // Note: Removed auto-switching to map tab - user stays on predictions tab by default
 
@@ -263,6 +273,9 @@ export default function AppPage() {
     }
 
     setCurrentLocation({ lat, lng: lon });
+    // Keep the map slice in sync so a searched city recenters the map too (and
+    // is persisted for the next visit), not just the forecast + search input.
+    dispatch(setMapCurrentLocation({ lat, lng: lon }));
 
     // Set location name from place result
     if (place?.formatted_address) {
@@ -288,6 +301,10 @@ export default function AppPage() {
         }
 
         setCurrentLocation({ lat, lng: lon });
+        // Sync the map to the detected location and reflect its city in the
+        // search input (reverse-geocoded below), so geo-tracking drives all
+        // three surfaces — forecast, map, and the input.
+        dispatch(setMapCurrentLocation({ lat, lng: lon }));
 
         // Get location name from coordinates
         void getLocationName(lat, lon).then((name) => {
@@ -481,7 +498,7 @@ export default function AppPage() {
         <div className="w-full">
           <div className="mb-4 grid w-full grid-cols-2 rounded-md border border-[#d9c8b6] bg-[#fffaf2] p-1 dark:border-[#3f3933] dark:bg-[#211f1c]">
             <button
-              onClick={() => setActiveTab("predictions")}
+              onClick={() => selectTab("predictions")}
               className={`flex items-center justify-center gap-2 rounded px-3 py-2 text-sm font-semibold transition-all ${
                 activeTab === "predictions"
                   ? "bg-[#253f3d] text-white shadow-sm dark:bg-[#f4d2ad] dark:text-[#191714]"
@@ -492,7 +509,7 @@ export default function AppPage() {
               Predictions
             </button>
             <button
-              onClick={() => setActiveTab("map")}
+              onClick={() => selectTab("map")}
               className={`flex items-center justify-center gap-2 rounded px-3 py-2 text-sm font-semibold transition-all ${
                 activeTab === "map"
                   ? "bg-[#253f3d] text-white shadow-sm dark:bg-[#f4d2ad] dark:text-[#191714]"
