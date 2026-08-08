@@ -114,6 +114,22 @@ const getLocationName = async (
   return null;
 };
 
+// Reads the cached city name (JSON-stringified) written by mapSlice under
+// "sunset-app-last-location-name", so the search input can restore instantly.
+function readPersistedLocationName(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    const raw = localStorage.getItem("sunset-app-last-location-name");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return typeof parsed === "string" && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function getUrlLocation(): { lat: number; lng: number } | null {
   if (typeof window === "undefined") {
     return null;
@@ -391,10 +407,17 @@ export default function AppPage() {
           saveBrowserLocationPreference(savedLocation);
           // Always fetch predictions for the new location
           predict({ lat, lon }).catch(console.error);
-          // Get location name
-          void getLocationName(lat, lon).then((name) => {
-            if (name) setLocationName(name);
-          });
+          // Restore the cached city name directly so the search input fills in
+          // on load without waiting on a reverse-geocode (which can fail on
+          // referrer-restricted keys). Reverse-geocode only if none was cached.
+          const cachedName = readPersistedLocationName();
+          if (cachedName) {
+            setLocationName(cachedName);
+          } else {
+            void getLocationName(lat, lon).then((name) => {
+              if (name) setLocationName(name);
+            });
+          }
         }
       }
     }
