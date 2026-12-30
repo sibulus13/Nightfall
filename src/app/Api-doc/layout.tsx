@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     title: "Nightfalls API Waitlist",
     description:
       "Join the waitlist for future developer access to Nightfalls sunset planning data.",
-    url: "https://www.nightfalls.ca/Api-doc",
+    url: "https://nightfall-forecast.vercel.app/Api-doc",
   },
 };
 

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "About Nightfalls - Professional Sunset Prediction App",
     description:
       "Learn about Nightfalls and our mission to help photographers and sunset enthusiasts never miss another perfect sunset.",
-    url: "https://www.nightfalls.ca/About",
+    url: "https://nightfall-forecast.vercel.app/About",
   },
 };
 

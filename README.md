@@ -6,7 +6,7 @@ Nightfalls is your ultimate companion for sunset planning, photography, and view
 
 ## Live Site
 
-https://www.nightfalls.ca/
+https://nightfall-forecast.vercel.app/
 
 ## 🌅 Key Features
 
@@ -96,5 +96,5 @@ This project is licensed under the MIT License.
 
 ## Links
 
-- [Live Demo](https://nightfall-nine.vercel.app)
+- [Live Demo](https://nightfall-forecast.vercel.app)
 - [GitHub Repository](https://github.com/sibulus13/Nightfall)

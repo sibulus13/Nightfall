@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/"],
     },
-    sitemap: "https://www.nightfalls.ca/sitemap.xml",
-    host: "https://www.nightfalls.ca",
+    sitemap: "https://nightfall-forecast.vercel.app/sitemap.xml",
+    host: "https://nightfall-forecast.vercel.app",
   };
 }

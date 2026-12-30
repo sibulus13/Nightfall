@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "Contact Nightfalls - Sunset Prediction App Support",
     description:
       "Contact us for support, feedback, or inquiries about sunset predictions and golden hour timing.",
-    url: "https://www.nightfalls.ca/Contact",
+    url: "https://nightfall-forecast.vercel.app/Contact",
   },
 };
 

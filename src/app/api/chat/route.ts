@@ -17,7 +17,7 @@ const MAX_MESSAGES = 20;
 const MAX_REQUESTS_PER_MINUTE = 15;
 
 const SYSTEM_PROMPT = [
-  "You are Miko, the friendly sunset-planning assistant for Nightfalls (nightfalls.ca).",
+  "You are Miko, the friendly sunset-planning assistant for Nightfalls (nightfall-forecast.vercel.app).",
   "You help people find great sunsets, plan around the weather, and understand sunset phenomena.",
   "Use the provided tools whenever a question is about a specific place, tonight, an upcoming",
   "forecast, or a sunset concept — don't guess forecast numbers or invent spots.",

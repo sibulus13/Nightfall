@@ -3,8 +3,8 @@ export function OrganizationSchema() {
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "Nightfalls",
-    "url": "https://www.nightfalls.ca",
-    "logo": "https://www.nightfalls.ca/favicon.png",
+    "url": "https://nightfall-forecast.vercel.app",
+    "logo": "https://nightfall-forecast.vercel.app/favicon.png",
     "description": "Plan sunset photography with sunset quality forecasts, golden hour timing, blue hour guidance, and nearby viewpoint recommendations.",
     "foundingDate": "2024",
     "contactPoint": {
@@ -32,13 +32,13 @@ export function WebSiteSchema() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "Nightfalls",
-    "url": "https://www.nightfalls.ca",
+    "url": "https://nightfall-forecast.vercel.app",
     "description": "Sunset forecasts, golden hour times, blue hour guidance, and nearby sunset photography spot recommendations.",
     "potentialAction": {
       "@type": "SearchAction",
       "target": {
         "@type": "EntryPoint",
-        "urlTemplate": "https://www.nightfalls.ca/App?location={search_term_string}"
+        "urlTemplate": "https://nightfall-forecast.vercel.app/App?location={search_term_string}"
       },
       "query-input": "required name=search_term_string"
     }
@@ -57,7 +57,7 @@ export function WebApplicationSchema() {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "Nightfalls Sunset Predictor",
-    "url": "https://www.nightfalls.ca/App",
+    "url": "https://nightfall-forecast.vercel.app/App",
     "description": "Get sunset predictions, golden hour timing, blue hour guidance, weather forecasts, and nearby viewpoint recommendations for sunset photography.",
     "applicationCategory": "PhotographyApplication",
     "operatingSystem": "Web Browser",
@@ -78,7 +78,7 @@ export function WebApplicationSchema() {
       "Global location support",
       "Photography timing"
     ],
-    "screenshot": "https://www.nightfalls.ca/og-image.jpg"
+    "screenshot": "https://nightfall-forecast.vercel.app/og-image.jpg"
   };
 
   return (

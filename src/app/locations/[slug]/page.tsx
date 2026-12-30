@@ -64,7 +64,7 @@ export function generateMetadata({ params }: RegionPageProps): Metadata {
     openGraph: {
       title,
       description,
-      url: `https://www.nightfalls.ca/locations/${region.slug}`,
+      url: `https://nightfall-forecast.vercel.app/locations/${region.slug}`,
       siteName: "Nightfalls",
       type: "article",
     },

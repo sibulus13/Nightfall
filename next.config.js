@@ -8,7 +8,16 @@ await import("./src/env.js");
 const config = {
     experimental: {
         instrumentationHook: true,
-    }
+    },
+    // The second address only forwards to the main one.
+    async redirects() {
+        return [{
+            source: "/:path*",
+            has: [{ type: "host", value: "nightfall-sunsets.vercel.app" }],
+            destination: "https://nightfall-forecast.vercel.app/:path*",
+            permanent: true,
+        }];
+    },
 };
 
 export default config;

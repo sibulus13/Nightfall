@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { sunsetRegions } from '~/lib/regions/sunsetRegions'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://www.nightfalls.ca'
+  const baseUrl = 'https://nightfall-forecast.vercel.app'
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

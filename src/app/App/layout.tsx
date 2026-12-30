@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     title: "Sunset Predictor App - Real-Time Golden Hour & Weather Forecasts",
     description:
       "Get instant sunset predictions, golden hour timing, and weather forecasts for perfect photography planning.",
-    url: "https://www.nightfalls.ca/App",
+    url: "https://nightfall-forecast.vercel.app/App",
   },
 };
 

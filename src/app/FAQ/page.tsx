@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     title: "Sunset Photography FAQ - Nightfalls",
     description:
       "Learn how to plan sunset photos by phase, weather, viewpoint quality, and nearby spot recommendations.",
-    url: "https://www.nightfalls.ca/FAQ",
+    url: "https://nightfall-forecast.vercel.app/FAQ",
   },
 };
 

@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL("https://www.nightfalls.ca"),
+  metadataBase: new URL("https://nightfall-forecast.vercel.app"),
   alternates: {
     canonical: "/",
   },
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
       "Nightfalls - Sunset Forecasts, Golden Hour Times & Photo Spot Recommendations",
     description:
       "Plan sunset photography with sunset quality forecasts, golden hour timing, blue hour guidance, and nearby viewpoint recommendations.",
-    url: "https://www.nightfalls.ca",
+    url: "https://nightfall-forecast.vercel.app",
     siteName: "Nightfalls",
     images: [
       {

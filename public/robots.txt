@@ -2,7 +2,7 @@ User-agent: *
 Allow: /
 
 # Sitemaps
-Sitemap: https://www.nightfalls.ca/sitemap.xml
+Sitemap: https://nightfall-forecast.vercel.app/sitemap.xml
 
 # Block access to sensitive areas
 Disallow: /api/

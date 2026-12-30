@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     title: "Privacy Policy - Nightfalls Sunset Prediction App",
     description:
       "Learn how we protect your privacy while providing sunset predictions and golden hour timing.",
-    url: "https://www.nightfalls.ca/Privacy",
+    url: "https://nightfall-forecast.vercel.app/Privacy",
   },
 };
 

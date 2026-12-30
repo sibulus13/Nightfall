@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/developers" },
 };
 
-const MCP_URL = "https://www.nightfalls.ca/api/mcp";
+const MCP_URL = "https://nightfall-forecast.vercel.app/api/mcp";
 
 // Warm → cool sky, the shared Nightfalls sunset signature.
 const SUNSET_GRADIENT =
